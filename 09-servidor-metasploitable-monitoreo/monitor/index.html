@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z%22 fill=%22%2322d3ee%22/%3E%3C/svg%3E">
+<title>SENTINEL · Monitor de seguridad</title>
+<style>
+:root{
+  --bg:#070b12; --bg2:#0b111c; --panel:#0f1724; --panel2:#131d2d; --line:#1e2a3d; --line2:#27364d;
+  --txt:#dbe4f0; --mut:#7d8ba1; --cy:#22d3ee; --gr:#34d399; --rd:#f87171; --am:#fbbf24; --vi:#a78bfa;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#0e2236 0,transparent 60%),radial-gradient(900px 500px at -10% 10%,#1a1336 0,transparent 55%),var(--bg);color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;min-height:100vh}
+a{color:var(--cy)}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#243149;border-radius:8px}
+
+/* ---- header ---- */
+header{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);background:rgba(7,11,18,.82);border-bottom:1px solid var(--line)}
+.top{max-width:1500px;margin:auto;padding:12px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{filter:drop-shadow(0 0 10px rgba(34,211,238,.45))}
+.brand h1{margin:0;font-size:18px;letter-spacing:.14em;font-weight:800}
+.brand small{display:block;color:var(--mut);font-size:11.5px;letter-spacing:.04em;font-weight:500}
+nav{display:flex;gap:4px;margin-left:12px;flex-wrap:wrap}
+nav a{color:var(--mut);text-decoration:none;padding:6px 11px;border-radius:7px;font-size:13px}
+nav a:hover{background:var(--panel2);color:var(--txt)}
+.right{margin-left:auto;display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:12.5px;color:var(--mut)}
+.live{display:flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--line2);border-radius:999px;color:var(--gr)}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--gr);box-shadow:0 0 0 0 rgba(52,211,153,.7);animation:pulse 1.6s infinite}
+.live.off{color:var(--am)}.live.off i{background:var(--am);animation:none}
+.live.err{color:var(--rd)}.live.err i{background:var(--rd);animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+.btn{background:var(--panel2);border:1px solid var(--line2);color:var(--txt);padding:7px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px}
+.btn:hover{border-color:var(--cy)}
+.btn.pri{background:linear-gradient(135deg,#0ea5b7,#2563eb);border:0;font-weight:600}
+.btn.sm{padding:4px 9px;font-size:12px}
+
+main{max-width:1500px;margin:auto;padding:22px 24px 60px;display:grid;gap:20px}
+.sec-t{display:flex;align-items:center;gap:10px;margin:8px 0 -6px;color:var(--mut);font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;scroll-margin-top:80px}
+.sec-t:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+.card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0;position:relative}
+.card h2{margin:0 0 14px;font-size:15px;font-weight:650;display:flex;align-items:center;gap:8px}
+.card h2 .sub{margin-left:auto;font-weight:400;color:var(--mut);font-size:12px}
+.grid{display:grid;gap:20px}
+.g2{grid-template-columns:2fr 1fr}.g2b{grid-template-columns:1.6fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+
+/* ---- KPIs ---- */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+.kpi{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:14px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--c,var(--cy))}
+.kpi span{color:var(--mut);font-size:12px}
+.kpi b{display:block;font-size:30px;font-weight:750;font-family:var(--mono);letter-spacing:-.02em;margin-top:2px;color:var(--c,var(--txt))}
+.kpi em{font-style:normal;font-size:11.5px;color:var(--mut)}
+
+/* ---- tablas ---- */
+.tbl-wrap{overflow:auto;max-height:470px;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{position:sticky;top:0;background:#0d1522;color:var(--mut);font-weight:600;text-align:left;padding:10px;border-bottom:1px solid var(--line2);white-space:nowrap;cursor:pointer;user-select:none}
+thead th.nosort{cursor:default}
+tbody td{padding:9px 10px;border-bottom:1px solid #172235;vertical-align:middle}
+tbody tr:hover{background:#111b2b}
+.mono{font-family:var(--mono)}
+.ipb{font-family:var(--mono);font-weight:600;color:#e6f6ff}
+.n-ok{color:var(--gr);font-family:var(--mono);font-weight:600}
+.n-fail{color:var(--rd);font-family:var(--mono);font-weight:600}
+.n-web{color:var(--cy);font-family:var(--mono);font-weight:600}
+.mut{color:var(--mut)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.03em;border:1px solid}
+.r-bajo{color:var(--gr);border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.08)}
+.r-medio{color:var(--am);border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08)}
+.r-alto{color:var(--rd);border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.1)}
+.r-critico{color:#fff;border-color:#ef4444;background:#b91c1c;animation:blink 1.4s infinite}
+@keyframes blink{50%{box-shadow:0 0 14px rgba(239,68,68,.8)}}
+.toolbar{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+input,select{background:#0a111c;border:1px solid var(--line2);color:var(--txt);padding:8px 11px;border-radius:8px;font:inherit;font-size:13px;outline:none}
+input:focus,select:focus{border-color:var(--cy);box-shadow:0 0 0 3px rgba(34,211,238,.15)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--mut);cursor:pointer;font-size:12.5px}
+.chip.on{background:rgba(34,211,238,.12);color:var(--cy);border-color:rgba(34,211,238,.5)}
+
+/* ---- feed ---- */
+.feed{height:430px;overflow:auto;font-family:var(--mono);font-size:12.5px;border:1px solid var(--line);border-radius:10px;background:#060a11}
+.ev{display:grid;grid-template-columns:118px 74px 1fr;gap:10px;padding:6px 12px;border-bottom:1px solid #111a28;align-items:start}
+.ev:hover{background:#0c1420}
+.ev .t{color:#5f6f86}
+.tag{display:inline-block;text-align:center;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700}
+.t-ok{background:rgba(52,211,153,.14);color:var(--gr)}
+.t-fail{background:rgba(248,113,113,.16);color:var(--rd)}
+.t-web{background:rgba(34,211,238,.12);color:var(--cy)}
+.t-info{background:rgba(167,139,250,.14);color:var(--vi)}
+.t-warn{background:rgba(251,191,36,.14);color:var(--am)}
+.t-neutral{background:#18222f;color:var(--mut)}
+.ev .d b{color:#fff;font-weight:600}
+.ev .d .ipl{color:var(--cy);cursor:pointer;text-decoration:underline dotted}
+.ev.new{animation:flash 2.2s ease-out}
+@keyframes flash{from{background:rgba(34,211,238,.18)}to{background:transparent}}
+.ev.new.fail{animation:flashr 2.2s ease-out}
+@keyframes flashr{from{background:rgba(248,113,113,.25)}to{background:transparent}}
+
+/* ---- side lists ---- */
+.list{display:flex;flex-direction:column;gap:8px}
+.li{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#0b121e;font-size:13px}
+.li .grow{flex:1;min-width:0}
+.empty{color:var(--mut);font-size:13px;padding:10px;text-align:center;border:1px dashed var(--line2);border-radius:9px}
+.bar{height:7px;background:#172235;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cy),#3b82f6);border-radius:9px}
+.bar.red i{background:linear-gradient(90deg,#f97316,var(--rd))}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px}
+.kv span{color:var(--mut)}
+.kv b{font-family:var(--mono);font-weight:500}
+
+/* ---- red ---- */
+.netmap{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:center;gap:10px}
+.node{border:1px solid var(--line2);border-radius:12px;padding:12px 14px;background:#0b121e;text-align:center}
+.node b{display:block;font-size:14px}
+.node small{color:var(--mut)}
+.srv{border:1px solid rgba(34,211,238,.5);box-shadow:0 0 24px rgba(34,211,238,.12) inset;padding:16px}
+.ifc{display:flex;flex-direction:column;gap:10px}
+.if{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:#0a111c;font-size:12.5px;position:relative}
+.if .h{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.if .h b{font-family:var(--mono);color:var(--cy)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--gr);box-shadow:0 0 8px var(--gr)}
+.dot.off{background:var(--rd);box-shadow:0 0 8px var(--rd)}
+.ln{height:2px;background:repeating-linear-gradient(90deg,var(--cy) 0 8px,transparent 8px 14px);animation:dash 1s linear infinite;opacity:.7}
+@keyframes dash{to{background-position:14px 0}}
+
+/* ---- modal ---- */
+.modal{position:fixed;inset:0;background:rgba(2,5,10,.72);backdrop-filter:blur(4px);display:none;z-index:50;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.modal.on{display:flex}
+.mbox{width:min(980px,100%);background:linear-gradient(180deg,#101a2a,#0a111c);border:1px solid var(--line2);border-radius:16px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.mhead{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.mhead h3{margin:0;font-family:var(--mono);font-size:22px}
+.mhead .x{margin-left:auto}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.mini{background:#0b121e;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.mini span{color:var(--mut);font-size:11.5px;display:block}
+.mini b{font-family:var(--mono);font-size:14px;overflow-wrap:anywhere}
+.cmd{display:flex;gap:8px;align-items:center;background:#05080e;border:1px solid var(--line2);border-radius:9px;padding:9px 12px;font-family:var(--mono);font-size:12.5px;color:var(--am)}
+.cmd code{flex:1;overflow:auto;white-space:nowrap}
+
+/* ---- usuarios ---- */
+form.cu{display:grid;gap:10px}
+form.cu label{font-size:12px;color:var(--mut);display:grid;gap:5px}
+.msg{font-size:13px;padding:9px 12px;border-radius:8px;display:none}
+.msg.ok{display:block;background:rgba(52,211,153,.1);color:var(--gr);border:1px solid rgba(52,211,153,.35)}
+.msg.err{display:block;background:rgba(248,113,113,.1);color:var(--rd);border:1px solid rgba(248,113,113,.35)}
+
+/* ---- toasts ---- */
+#toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:10px;z-index:60}
+.toast{background:#1a0f12;border:1px solid rgba(248,113,113,.5);border-left:4px solid var(--rd);color:#ffd9d9;padding:10px 14px;border-radius:10px;font-size:13px;min-width:260px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:in .3s ease-out}
+.toast.ok{background:#0d1a15;border-color:rgba(52,211,153,.5);border-left-color:var(--gr);color:#d5ffee}
+@keyframes in{from{transform:translateX(30px);opacity:0}}
+.warnbox{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);color:var(--am);border-radius:10px;padding:10px 14px;font-size:13px;display:none}
+
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.g2,.g2b,.g3{grid-template-columns:1fr}.mgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}.netmap{grid-template-columns:1fr}.ev{grid-template-columns:1fr}nav{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" stroke="#22d3ee" stroke-width="1.6"/><path d="m8.5 12 2.3 2.3L15.8 9" stroke="#34d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><h1>SENTINEL</h1><small>Monitor de seguridad · <span id="hostname">servidor</span></small></div>
+    </div>
+    <nav>
+      <a href="#resumen">Resumen</a><a href="#ips">IPs</a><a href="#actividad">Tiempo real</a><a href="#red">Red</a><a href="#usuarios">Usuarios</a>
+    </nav>
+    <div class="right">
+      <span id="reloj">--:--:--</span>
+      <span class="live" id="live"><i></i><span id="liveTxt">EN VIVO</span></span>
+      <button class="btn sm" id="pausa">Pausar</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="warnbox" id="aviso"></div>
+
+  <div class="sec-t" id="resumen">Resumen</div>
+  <div class="kpis">
+    <div class="kpi" style="--c:var(--cy)"><span>IPs detectadas</span><b id="k_ips">0</b><em>orígenes distintos</em></div>
+    <div class="kpi" style="--c:var(--gr)"><span>Conexiones exitosas</span><b id="k_ok">0</b><em>SSH aceptadas</em></div>
+    <div class="kpi" style="--c:var(--rd)"><span>Intentos fallidos</span><b id="k_fail">0</b><em>Failed SSH / Telnet</em></div>
+    <div class="kpi" style="--c:var(--am)"><span>Tasa de fallo</span><b id="k_tasa">0%</b><em>fallidos / intentos</em></div>
+    <div class="kpi" style="--c:var(--vi)"><span>Peticiones web</span><b id="k_web">0</b><em>Apache access.log</em></div>
+    <div class="kpi" style="--c:#60a5fa"><span>Conexiones activas</span><b id="k_con">0</b><em>ahora mismo</em></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h2>Intentos por minuto <span class="sub">últimos 60 minutos</span></h2>
+      <canvas id="chart" height="230" style="width:100%;display:block"></canvas>
+      <div class="chips" style="margin-top:10px;font-size:12px;color:var(--mut);gap:16px">
+        <span><i style="display:inline-block;width:10px;height:10px;background:var(--rd);border-radius:2px"></i> Fallidos</span>
+        <span><i style="display:inline-block;width:10px;height:10px;background:var(--gr);border-radius:2px"></i> Exitosos</span>
+        <span><i style="display:inline-block;width:10px;height:10px;background:var(--cy);border-radius:2px"></i> Web</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Top IPs con más fallos</h2>
+      <div class="list" id="top"></div>
+    </div>
+  </div>
+
+  <div class="sec-t" id="ips">Resumen de IPs que intentan conectarse</div>
+  <div class="card">
+    <div class="toolbar">
+      <input id="buscar" placeholder="Buscar IP, usuario o red…" style="flex:1;min-width:220px">
+      <div class="chips" id="fRiesgo">
+        <button class="chip on" data-v="">Todas</button>
+        <button class="chip" data-v="critico">Crítico</button>
+        <button class="chip" data-v="alto">Alto</button>
+        <button class="chip" data-v="medio">Medio</button>
+        <button class="chip" data-v="bajo">Bajo</button>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th data-k="ip">IP</th><th data-k="red">Red / interfaz</th><th data-k="ok">Conectadas</th><th data-k="fail">Fallidas</th>
+          <th data-k="web">Web</th><th data-k="usuarios">Usuarios intentados</th><th data-k="ultimo_ts">Última actividad</th><th data-k="riesgo">Riesgo</th><th class="nosort"></th>
+        </tr></thead>
+        <tbody id="t_ips"><tr><td colspan="9" class="mut">Cargando…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sec-t" id="actividad">Actividad del servidor en tiempo real</div>
+  <div class="grid g2b">
+    <div class="card">
+      <h2>Eventos en vivo <span class="sub" id="feedInfo"></span></h2>
+      <div class="toolbar">
+        <div class="chips" id="fFeed">
+          <button class="chip on" data-v="">Todo</button>
+          <button class="chip" data-v="fail">Fallos</button>
+          <button class="chip" data-v="ok">Exitosos</button>
+          <button class="chip" data-v="SSH">SSH</button>
+          <button class="chip" data-v="Web">Web</button>
+          <button class="chip" data-v="sys">Sistema (sudo/su)</button>
+        </div>
+      </div>
+      <div class="feed" id="feed"></div>
+    </div>
+    <div class="grid" style="gap:20px;align-content:start">
+      <div class="card">
+        <h2>Conexiones activas <span class="sub">netstat</span></h2>
+        <div class="list" id="conex"></div>
+      </div>
+      <div class="card">
+        <h2>Sesiones abiertas <span class="sub">who</span></h2>
+        <div class="list" id="sesiones"></div>
+      </div>
+      <div class="card">
+        <h2>Estado del servidor</h2>
+        <div class="kv" id="sistema"></div>
+        <div style="margin-top:12px;font-size:12px;color:var(--mut)">Memoria <span id="memTxt" style="float:right"></span></div>
+        <div class="bar" style="margin-top:5px"><i id="memBar" style="width:0"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-t" id="red">Red del servidor</div>
+  <div class="card">
+    <h2>Topología <span class="sub">adaptadores de la máquina Ubuntu</span></h2>
+    <div class="netmap" id="netmap"></div>
+  </div>
+
+  <div class="sec-t" id="usuarios">Usuarios del sistema</div>
+  <div class="grid g2b">
+    <div class="card">
+      <h2>Cuentas de Ubuntu <span class="sub">UID ≥ 1000</span></h2>
+      <div class="tbl-wrap" style="max-height:380px">
+        <table><thead><tr><th class="nosort">Usuario</th><th class="nosort">UID</th><th class="nosort">Home</th><th class="nosort">Shell</th><th class="nosort">Último acceso</th></tr></thead>
+        <tbody id="t_usr"></tbody></table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Crear usuario de Ubuntu</h2>
+      <form class="cu" id="fUser" autocomplete="off">
+        <label>Nombre de usuario<input name="usuario" required pattern="[a-z_][a-z0-9_\-]{0,30}" placeholder="ej. alumno1"></label>
+        <label>Contraseña<input name="password" type="password" required minlength="4" autocomplete="new-password"></label>
+        <label>Confirmar contraseña<input name="password2" type="password" required minlength="4" autocomplete="new-password"></label>
+        <label>Clave del panel<input name="clave" type="password" required autocomplete="off"></label>
+        <button class="btn pri" type="submit">Crear usuario</button>
+        <div class="msg" id="msgUser"></div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<div class="modal" id="modal">
+  <div class="mbox">
+    <div class="mhead">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4" stroke-linecap="round"/></svg>
+      <div><div class="mut" style="font-size:12px">Investigación de IP</div><h3 id="m_ip">-</h3></div>
+      <span id="m_riesgo"></span>
+      <button class="btn x" id="cerrar">Cerrar ✕</button>
+    </div>
+    <div class="mgrid">
+      <div class="mini"><span>Nombre (DNS inverso)</span><b id="m_host">-</b></div>
+      <div class="mini"><span>Red / interfaz</span><b id="m_red">-</b></div>
+      <div class="mini"><span>Primera vez visto</span><b id="m_pri">-</b></div>
+      <div class="mini"><span>Última actividad</span><b id="m_ult">-</b></div>
+      <div class="mini"><span>Conexiones exitosas</span><b id="m_ok" class="n-ok">0</b></div>
+      <div class="mini"><span>Intentos fallidos</span><b id="m_fail" class="n-fail">0</b></div>
+      <div class="mini"><span>Peticiones web</span><b id="m_web" class="n-web">0</b></div>
+      <div class="mini"><span>Servicios usados</span><b id="m_serv">-</b></div>
+    </div>
+    <div style="margin-bottom:14px">
+      <div class="mut" style="font-size:12px;margin-bottom:6px">Usuarios que intentó</div>
+      <div class="chips" id="m_users"></div>
+    </div>
+    <div style="margin-bottom:14px">
+      <div class="mut" style="font-size:12px;margin-bottom:6px">Comando sugerido para bloquearla (no se ejecuta, solo se muestra)</div>
+      <div class="cmd"><code id="m_cmd"></code><button class="btn sm" id="copiar">Copiar</button></div>
+    </div>
+    <div class="mut" style="font-size:12px;margin-bottom:6px">Línea de tiempo (más reciente primero)</div>
+    <div class="feed" id="m_feed" style="height:320px"></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RIESGO = {critico:'CRÍTICO', alto:'ALTO', medio:'MEDIO', bajo:'BAJO'};
+const ORDEN_R = {critico:4, alto:3, medio:2, bajo:1};
+let D = null, pausado = false, ipModal = null, primera = true;
+let vistos = new Set();
+let fRiesgo = '', fFeed = '', orden = {k:'', asc:false};
+
+function fmtBytes(b){ if(!b) return '0 B'; const u=['B','KB','MB','GB']; let i=0; while(b>=1024&&i<3){b/=1024;i++} return b.toFixed(i?1:0)+' '+u[i]; }
+function fmtUp(s){ const d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60); return (d?d+'d ':'')+h+'h '+m+'m'; }
+function evKey(e){ return e.ts+'|'+e.tipo+'|'+e.ip+'|'+e.usuario+'|'+e.detalle; }
+
+function toast(txt, ok){
+  const t=document.createElement('div'); t.className='toast'+(ok?' ok':''); t.innerHTML=txt;
+  $('toasts').appendChild(t); setTimeout(()=>t.remove(), 6000);
+  while($('toasts').children.length>4) $('toasts').firstChild.remove();
+}
+
+function evHTML(e, nuevo){
+  const tagTxt = {ok:'OK', fail:'FAILED', web:'WEB', info:'INFO', warn:'AVISO', neutral:'—'}[e.tipo] || e.tipo;
+  const ip = e.ip ? ` desde <span class="ipl" data-ip="${esc(e.ip)}">${esc(e.ip)}</span>` : '';
+  const us = e.usuario ? ` usuario <b>${esc(e.usuario)}</b>` : '';
+  return `<div class="ev${nuevo?' new':''}${e.tipo==='fail'?' fail':''}">
+    <span class="t">${esc(e.fecha)}</span>
+    <span><span class="tag t-${e.tipo}">${tagTxt}</span></span>
+    <span class="d"><span class="mut">[${esc(e.servicio)}]</span> ${esc(e.detalle)}${us}${ip}</span></div>`;
+}
+
+function pasaFiltroFeed(e){
+  if(!fFeed) return true;
+  if(fFeed==='fail') return e.tipo==='fail';
+  if(fFeed==='ok') return e.tipo==='ok';
+  if(fFeed==='sys') return ['sudo','su','usuarios'].includes(e.servicio);
+  return e.servicio===fFeed;
+}
+
+function pintarFeed(nuevos){
+  const evs = D.eventos.filter(pasaFiltroFeed).slice(0,150);
+  $('feed').innerHTML = evs.length ? evs.map(e=>evHTML(e, nuevos.has(evKey(e)))).join('') : '<div class="empty" style="margin:12px">Sin eventos todavía</div>';
+  $('feedInfo').textContent = evs.length + ' eventos';
+}
+
+function pintarTabla(){
+  const q = $('buscar').value.trim().toLowerCase();
+  let rows = D.ips.filter(r => (!fRiesgo || r.riesgo===fRiesgo) &&
+     (!q || (r.ip+' '+r.usuarios+' '+r.red).toLowerCase().includes(q)));
+  if(orden.k){
+    rows.sort((a,b)=>{
+      let x=a[orden.k], y=b[orden.k];
+      if(orden.k==='riesgo'){x=ORDEN_R[x];y=ORDEN_R[y]}
+      if(typeof x==='string') return orden.asc? x.localeCompare(y): y.localeCompare(x);
+      return orden.asc? x-y : y-x;
+    });
+  }
+  $('t_ips').innerHTML = rows.length ? rows.map(r=>`<tr>
+    <td class="ipb">${esc(r.ip)}</td>
+    <td class="mut" style="font-size:12px">${esc(r.red)}</td>
+    <td class="n-ok">${r.ok}</td><td class="n-fail">${r.fail}</td><td class="n-web">${r.web}</td>
+    <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.usuarios)}">${esc(r.usuarios)||'<span class="mut">—</span>'}</td>
+    <td class="mono mut" style="font-size:12px">${esc(r.ultimo)}</td>
+    <td><span class="badge r-${r.riesgo}">${RIESGO[r.riesgo]}</span></td>
+    <td><button class="btn sm" data-ip="${esc(r.ip)}">Investigar</button></td></tr>`).join('')
+    : '<tr><td colspan="9" class="mut" style="padding:18px;text-align:center">No hay IPs que coincidan</td></tr>';
+}
+
+function pintarChart(){
+  const c=$('chart'), dpr=window.devicePixelRatio||1, W=c.clientWidth, H=230;
+  c.width=W*dpr; c.height=H*dpr; const g=c.getContext('2d'); g.scale(dpr,dpr); g.clearRect(0,0,W,H);
+  const s=D.serie, L=34, B=22, T=10, w=(W-L-6)/s.length;
+  const max=Math.max(4,...s.map(p=>p.ok+p.fail+p.web));
+  g.font='11px Consolas,monospace'; g.fillStyle='#5f6f86'; g.strokeStyle='#172235';
+  for(let i=0;i<=4;i++){ const y=T+(H-T-B)*i/4; g.beginPath(); g.moveTo(L,y); g.lineTo(W,y); g.stroke(); g.fillText(Math.round(max*(1-i/4)),4,y+4); }
+  s.forEach((p,i)=>{
+    let y=H-B; const x=L+i*w+1, bw=Math.max(1,w-2);
+    [['fail','#f87171'],['ok','#34d399'],['web','#22d3ee']].forEach(([k,col])=>{
+      const h=(H-T-B)*p[k]/max; if(!h) return;
+      const gr=g.createLinearGradient(0,y-h,0,y); gr.addColorStop(0,col); gr.addColorStop(1,col+'66');
+      g.fillStyle=gr; g.fillRect(x,y-h,bw,h); y-=h;
+    });
+    if(i%10===0||i===s.length-1){ g.fillStyle='#5f6f86'; g.fillText(p.t,Math.min(x-8,W-36),H-6); }
+  });
+}
+
+function pintarTop(){
+  const t = D.ips.filter(r=>r.fail>0).sort((a,b)=>b.fail-a.fail).slice(0,6);
+  const max = t.length ? t[0].fail : 1;
+  $('top').innerHTML = t.length ? t.map(r=>`<div class="li" style="cursor:pointer" data-ip="${esc(r.ip)}">
+     <div class="grow"><div style="display:flex;justify-content:space-between"><span class="ipb">${esc(r.ip)}</span><span class="n-fail">${r.fail}</span></div>
+     <div class="bar red" style="margin-top:6px"><i style="width:${Math.max(4,r.fail/max*100)}%"></i></div></div>
+     <span class="badge r-${r.riesgo}">${RIESGO[r.riesgo]}</span></div>`).join('')
+    : '<div class="empty">Sin intentos fallidos. Prueba desde Kali:<br><span class="mono">ssh usuario_falso@IP</span></div>';
+}
+
+function pintarLado(){
+  $('conex').innerHTML = D.conexiones.length ? D.conexiones.map(c=>`<div class="li"><span class="tag t-web">${esc(c.servicio)}</span>
+     <div class="grow"><span class="ipl ipb" data-ip="${esc(c.ip)}" style="cursor:pointer">${esc(c.remota)}</span><div class="mut" style="font-size:11.5px">→ ${esc(c.local)}</div></div></div>`).join('')
+    : '<div class="empty">Ninguna conexión establecida</div>';
+  $('sesiones').innerHTML = D.sesiones.length ? D.sesiones.map(s=>`<div class="li"><span class="tag t-ok">${esc(s.tty)}</span>
+     <div class="grow"><b>${esc(s.usuario)}</b> <span class="mut">desde ${esc(s.desde)}</span><div class="mut mono" style="font-size:11.5px">${esc(s.hora)}</div></div></div>`).join('')
+    : '<div class="empty">Nadie conectado</div>';
+  $('sistema').innerHTML = `<span>Host</span><b>${esc(D.host)}</b><span>Kernel</span><b>${esc(D.kernel)}</b>
+     <span>Encendido</span><b>${fmtUp(D.uptime)}</b><span>Carga</span><b>${esc(D.load)}</b><span>Hora servidor</span><b>${esc(D.hora)}</b>`;
+  const pct = D.mem_total ? Math.round(D.mem_usada/D.mem_total*100) : 0;
+  $('memBar').style.width = pct+'%';
+  $('memTxt').textContent = `${fmtBytes(D.mem_usada*1024)} / ${fmtBytes(D.mem_total*1024)} (${pct}%)`;
+}
+
+function pintarRed(){
+  const ifs = D.interfaces;
+  const eth = n => ifs.find(i=>i.nombre===n);
+  const ifBox = i => `<div class="if"><div class="h"><span class="dot${i.activa?'':' off'}"></span><b>${esc(i.nombre)}</b>
+      <span class="badge ${i.modo==='DHCP'?'r-medio':'r-bajo'}" style="margin-left:auto">${esc(i.modo)}</span></div>
+      <div style="font-family:var(--mono);font-size:15px;color:#fff">${esc(i.ip||'sin IP')}</div>
+      <div class="mut">${esc(i.desc)}</div>
+      <div class="mut mono" style="font-size:11px;margin-top:3px">mask ${esc(i.mask)} · ${esc(i.mac)} · ↓${fmtBytes(i.rx)} ↑${fmtBytes(i.tx)}</div></div>`;
+  const izq = `<div class="ifc">
+      <div class="node"><b>🐉 Kali Linux</b><small>atacante · adaptador puente / WiFi</small></div>
+      <div class="ln"></div>
+      <div class="node"><b>🌐 Red WiFi (DHCP)</b><small>${esc(eth('eth0')?eth('eth0').ip.replace(/\.\d+$/,'.0/24'):'')}</small></div></div>`;
+  const centro = `<div class="node srv"><b style="font-size:16px">🖥️ Ubuntu · ${esc(D.host)}</b><small>servidor monitoreado · Apache + SSH</small>
+      <div class="ifc" style="margin-top:12px;text-align:left">${ifs.map(ifBox).join('')}</div></div>`;
+  const seg = eth('eth1') && eth('eth1').ip ? eth('eth1').ip.replace(/\.\d+$/,'.0/24') : '192.168.100.0/24';
+  const der = `<div class="ifc">
+      <div class="node"><b>💻 Host (Windows)</b><small>misma red del salón · navegador</small></div>
+      <div class="ln"></div>
+      <div class="node"><b>📶 Segmento ${esc(seg)}</b><small>IP fijas desde la .50 · ${esc([eth('eth1'),eth('eth2')].filter(Boolean).map(i=>i.ip).join(' / '))}</small></div></div>`;
+  $('netmap').innerHTML = izq + centro + der;
+}
+
+function pintarUsuarios(){
+  $('t_usr').innerHTML = D.usuarios.map(u=>`<tr><td><b>${esc(u.nombre)}</b></td><td class="mono">${u.uid}</td>
+     <td class="mono mut">${esc(u.home)}</td><td class="mono mut">${esc(u.shell)}</td><td class="mut" style="font-size:12px">${esc(u.ultimo)}</td></tr>`).join('');
+}
+
+function pintarTodo(){
+  const nuevos = new Set();
+  D.eventos.forEach(e=>{ const k=evKey(e); if(!vistos.has(k)){ if(!primera) nuevos.add(k); vistos.add(k);} });
+  if(!primera){
+    const fails = D.eventos.filter(e=>nuevos.has(evKey(e)) && e.tipo==='fail');
+    const oks = D.eventos.filter(e=>nuevos.has(evKey(e)) && e.tipo==='ok');
+    if(fails.length) toast(`<b>⚠ ${fails.length} intento(s) fallido(s)</b><br>${esc(fails[0].ip)} → usuario <b>${esc(fails[0].usuario)}</b> (${esc(fails[0].servicio)})`);
+    oks.slice(0,2).forEach(e=>toast(`<b>✔ Conexión exitosa</b><br>${esc(e.usuario)} desde ${esc(e.ip)}`, true));
+  }
+  primera = false;
+  $('hostname').textContent = D.host;
+  $('k_ips').textContent = D.total_ips; $('k_ok').textContent = D.total_ok; $('k_fail').textContent = D.total_fail;
+  const tot = D.total_ok + D.total_fail; $('k_tasa').textContent = tot ? Math.round(D.total_fail/tot*100)+'%' : '0%';
+  $('k_web').textContent = D.total_web; $('k_con').textContent = D.conexiones.length;
+  const avisos = [];
+  if(!D.logs_auth.length) avisos.push('No se puede leer /var/log/auth.log: agrega www-data al grupo adm y reinicia Apache.');
+  if(!D.log_web) avisos.push('No se puede leer el log de Apache (/var/log/apache2/access.log).');
+  $('aviso').style.display = avisos.length ? 'block':'none'; $('aviso').innerHTML = avisos.map(esc).join('<br>');
+  pintarTabla(); pintarChart(); pintarTop(); pintarFeed(nuevos); pintarLado(); pintarRed(); pintarUsuarios();
+}
+
+async function cargar(){
+  if(pausado) return;
+  try{
+    const r = await fetch('api.php?t='+Date.now()); D = await r.json();
+    pintarTodo(); $('live').className='live'; $('liveTxt').textContent='EN VIVO';
+  }catch(e){ $('live').className='live err'; $('liveTxt').textContent='SIN CONEXIÓN'; }
+}
+
+async function investigar(ip){
+  ipModal = ip; $('modal').classList.add('on'); document.body.style.overflow='hidden';
+  $('m_ip').textContent = ip; $('m_cmd').textContent = `iptables -A INPUT -s ${ip} -j DROP`;
+  await cargarModal();
+}
+async function cargarModal(){
+  if(!ipModal) return;
+  try{
+    const d = await (await fetch('api.php?ip='+encodeURIComponent(ipModal)+'&t='+Date.now())).json();
+    const r = (D && D.ips.find(x=>x.ip===ipModal)) || {riesgo:'bajo'};
+    $('m_riesgo').innerHTML = `<span class="badge r-${r.riesgo}">${RIESGO[r.riesgo]}</span>`;
+    $('m_host').textContent=d.host; $('m_red').textContent=d.red; $('m_pri').textContent=d.primero||'-'; $('m_ult').textContent=d.ultimo||'-';
+    $('m_ok').textContent=d.ok; $('m_fail').textContent=d.fail; $('m_web').textContent=d.web;
+    $('m_serv').textContent=Object.keys(d.servicios||{}).join(', ')||'-';
+    const us = Object.entries(d.usuarios||{});
+    $('m_users').innerHTML = us.length ? us.map(([u,n])=>`<span class="chip on">${esc(u)} · ${n}</span>`).join('') : '<span class="mut">Ninguno</span>';
+    $('m_feed').innerHTML = d.eventos.length ? d.eventos.map(e=>evHTML(e,false)).join('') : '<div class="empty" style="margin:12px">Sin eventos</div>';
+  }catch(e){}
+}
+function cerrarModal(){ ipModal=null; $('modal').classList.remove('on'); document.body.style.overflow=''; }
+
+/* eventos de la interfaz */
+document.addEventListener('click', e=>{
+  const el = e.target.closest('[data-ip]'); if(el && !e.target.closest('#modal .mbox')) { investigar(el.dataset.ip); return; }
+  if(el && e.target.closest('#m_feed')) { investigar(el.dataset.ip); }
+});
+$('cerrar').onclick = cerrarModal;
+$('modal').onclick = e=>{ if(e.target.id==='modal') cerrarModal(); };
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') cerrarModal(); });
+$('copiar').onclick = ()=>{ navigator.clipboard && navigator.clipboard.writeText($('m_cmd').textContent); $('copiar').textContent='¡Copiado!'; setTimeout(()=>$('copiar').textContent='Copiar',1500); };
+$('pausa').onclick = ()=>{ pausado=!pausado; $('pausa').textContent=pausado?'Reanudar':'Pausar';
+  $('live').className='live'+(pausado?' off':''); $('liveTxt').textContent=pausado?'EN PAUSA':'EN VIVO'; if(!pausado) cargar(); };
+$('buscar').oninput = ()=> D && pintarTabla();
+document.querySelectorAll('#fRiesgo .chip').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#fRiesgo .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); fRiesgo=b.dataset.v; D&&pintarTabla(); });
+document.querySelectorAll('#fFeed .chip').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#fFeed .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); fFeed=b.dataset.v; D&&pintarFeed(new Set()); });
+document.querySelectorAll('thead th[data-k]').forEach(th=>th.onclick=()=>{ const k=th.dataset.k; orden = {k, asc: orden.k===k ? !orden.asc : false}; D&&pintarTabla(); });
+window.addEventListener('resize', ()=> D && pintarChart());
+
+$('fUser').onsubmit = async ev=>{
+  ev.preventDefault(); const f=$('fUser'), m=$('msgUser');
+  if(f.password.value!==f.password2.value){ m.className='msg err'; m.textContent='Las contraseñas no coinciden'; return; }
+  const body = new URLSearchParams({usuario:f.usuario.value, password:f.password.value, clave:f.clave.value});
+  try{
+    const r = await (await fetch('crear.php',{method:'POST',body})).json();
+    m.className='msg '+(r.ok?'ok':'err'); m.textContent=r.msg;
+    if(r.ok){ toast('<b>👤 '+esc(r.msg)+'</b>', true); f.usuario.value=''; f.password.value=''; f.password2.value=''; cargar(); }
+  }catch(e){ m.className='msg err'; m.textContent='Error de comunicación con el servidor'; }
+};
+
+setInterval(()=>{ $('reloj').textContent = new Date().toLocaleTimeString('es-MX'); }, 1000);
+cargar(); setInterval(cargar, 2500); setInterval(cargarModal, 5000);
+</script>
+</body>
+</html>

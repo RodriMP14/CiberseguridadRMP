@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Aplicacion de firma y verificacion de documento</title>
+    <style>
+        .otro {color: blue;}
+        .otro-title {color: red;}
+        
+    </style>
+</head>
+<body>
+    <h2 style="text-align: center; color: red;">Aplicacion de firma y verificacion de documento</h2>
+    <form style="text-align: center;" method="POST">
+        <label class="otro" for="nombre_archivo">Nombre archivo:</label>
+        <input type="text" id="nombre_archivo" name="nombre_archivo" required>
+        <br><br>
+        <button type="submit" name="accion" value="firmar">Firmar documento</button>
+        <button type="submit" name="accion" value="verificar">Verificar documento</button>
+    </form>
+    
+    {% if mensaje %}
+        <h3 style="text-align: center;">Resultado: {{ mensaje }}</h3>
+    {% endif %}
+</body>
+</html>

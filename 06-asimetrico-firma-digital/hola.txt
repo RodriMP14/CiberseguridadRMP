@@ -1,0 +1,1 @@
+Debes colocar la etiqueta dentro de un elemento <form>. Si vas a enviar el archivo a un servidor, es obligatorio configurar el formulario con el atributo enctype="multipart/form-data" y usar el método
